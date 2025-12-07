@@ -1,0 +1,80 @@
+<?php
+// إعداد الاتصال بقاعدة البيانات
+$servername = "localhost";
+$username   = "root";
+$password   = "";
+$dbname     = "d3wa_news";
+
+$conn = new mysqli($servername, $username, $password, $dbname);
+if ($conn->connect_error) {
+    die("فشل الاتصال: " . $conn->connect_error);
+}
+
+// استقبال كلمة البحث
+$query = isset($_GET['q']) ? trim($_GET['q']) : "";
+
+$sql = "SELECT * FROM articles 
+        WHERE title LIKE '%$query%' 
+        OR section LIKE '%$query%' 
+        OR author LIKE '%$query%' 
+        ORDER BY publish_date DESC";
+$result = $conn->query($sql);
+?>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>بحث في صحيفة الدعوة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>صحيفة الدعوة</h1>
+    <nav>
+      <ul>
+        <li><a href="index.php">الرئيسية</a></li>
+        <li><a href="search.php">بحث</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h2>نتائج البحث</h2>
+    <form method="get" action="search.php" class="search-form">
+      <input type="text" name="q" placeholder="ابحث عن مقال..." value="<?php echo htmlspecialchars($query); ?>">
+      <button type="submit">بحث</button>
+    </form>
+
+    <div class="articles">
+      <?php
+      if (!empty($query)) {
+          if ($result->num_rows > 0) {
+              while($row = $result->fetch_assoc()) {
+                  echo "<article>";
+                  if (!empty($row['image'])) {
+                      echo "<img src='" . $row['image'] . "' alt='صورة المقال'>";
+                  }
+                  echo "<h3>" . $row['title'] . "</h3>";
+                  echo "<p class='meta'>القسم: " . $row['section'] . " | الكاتب: " . $row['author'] . " | التاريخ: " . $row['publish_date'] . "</p>";
+                  echo "<p>" . mb_substr($row['content'], 0, 150) . "...</p>";
+                  echo "<a href='article.php?id=" . $row['id'] . "' class='read-more'>اقرأ المزيد</a>";
+                  echo "</article>";
+              }
+          } else {
+              echo "<p>❌ لا توجد نتائج مطابقة.</p>";
+          }
+      } else {
+          echo "<p>أدخل كلمة للبحث.</p>";
+      }
+      ?>
+    </div>
+  </main>
+
+  <footer>
+    <p>© صحيفة الدعوة - كلية الدعوة وأصول الدين</p>
+  </footer>
+</body>
+</html>
+<?php
+$conn->close();
+?>
